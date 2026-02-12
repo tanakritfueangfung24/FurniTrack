@@ -1,33 +1,43 @@
 import { Tabs } from 'expo-router';
-import React from 'react';
-
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { FontAwesome6 } from '@expo/vector-icons';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
+        tabBarActiveTintColor: '#2c3e50',
+        tabBarInactiveTintColor: '#95a5a6',
+        tabBarStyle: {
+          paddingBottom: 20,
+          height: 70,
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          paddingBottom: 5,
+          fontFamily: 'System',
+        }
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          title: 'หน้าหลัก', // Dashboard
+          tabBarIcon: ({ color }) => <FontAwesome6 name="chart-pie" size={24} color={color} />,
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="add"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: 'เพิ่มรายการ', // Add Item
+          tabBarIcon: ({ color }) => <FontAwesome6 name="circle-plus" size={24} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="manage"
+        options={{
+          title: 'ประวัติ', // History/Manage
+          tabBarIcon: ({ color }) => <FontAwesome6 name="list-ul" size={24} color={color} />,
         }}
       />
     </Tabs>

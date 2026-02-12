@@ -1,98 +1,163 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, StyleSheet, SectionList } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from 'expo-router';
+import { FurnitureItem } from '../../constants/data';
+import FurnitureCard from '../../components/FurnitureCard';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Dashboard() {
+  const [items, setItems] = useState<FurnitureItem[]>([]);
+  const [totalCost, setTotalCost] = useState(0);
 
-export default function HomeScreen() {
+  // Load data when screen focuses
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [])
+  );
+
+  const loadData = async () => {
+    try {
+      const jsonValue = await AsyncStorage.getItem('@furniture_data');
+      const data: FurnitureItem[] = jsonValue != null ? JSON.parse(jsonValue) : [];
+
+      // Sort by date (newest first)
+      const sorted = data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      setItems(sorted);
+
+      const total = sorted.reduce((sum, item) => sum + item.price, 0);
+      setTotalCost(total);
+    } catch (e) {
+      console.error('Failed to load data', e);
+    }
+  };
+
+  // Group items by Date
+  const sections = items.reduce((acc: any[], item) => {
+    const dateObj = new Date(item.date);
+    const dateKey = dateObj.toLocaleDateString('th-TH', {
+      year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    const existingSection = acc.find(section => section.title === dateKey);
+    if (existingSection) {
+      existingSection.data.push(item);
+    } else {
+      acc.push({ title: dateKey, data: [item] });
+    }
+    return acc;
+  }, []);
+
+  const renderHeader = () => (
+    <View>
+      {/* Header Title */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>ภาพรวมค่าใช้จ่าย</Text>
+        <Text style={styles.headerSubtitle}>Furniture Tracker</Text>
+      </View>
+
+      {/* Summary Card */}
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryLabel}>มูลค่ารวม</Text>
+          <Text style={styles.summaryValue}>
+            {new Intl.NumberFormat('th-TH').format(totalCost)} ฿
+          </Text>
+        </View>
+        <View style={styles.divider} />
+        <View style={styles.summaryItem}>
+          <Text style={styles.summaryLabel}>จำนวนชิ้น</Text>
+          <Text style={styles.summaryValue}>{items.length}</Text>
+        </View>
+      </View>
+
+      {/* Removed Quick Actions Section */}
+
+      <Text style={styles.sectionTitle}>รายการล่าสุด</Text>
+    </View>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <FurnitureCard item={item} />}
+        renderSectionHeader={({ section: { title } }) => (
+          <Text style={styles.dateHeader}>{title}</Text>
+        )}
+        ListHeaderComponent={renderHeader}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  listContent: {
+    padding: 20,
+  },
+  header: {
+    marginBottom: 20,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#2c3e50',
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: '#95a5a6',
+  },
+  summaryCard: {
     flexDirection: 'row',
+    backgroundColor: '#2c3e50',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 25,
+    shadowColor: '#2c3e50',
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
+  },
+  summaryItem: {
+    flex: 1,
     alignItems: 'center',
-    gap: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  divider: {
+    width: 1,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    marginHorizontal: 10,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  summaryLabel: {
+    color: '#bdc3c7',
+    fontSize: 14,
+    marginBottom: 5,
+  },
+  summaryValue: {
+    color: '#fff',
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#34495e',
+    marginBottom: 15,
+  },
+  dateHeader: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#7f8c8d',
+    marginTop: 10,
+    marginBottom: 10,
+    backgroundColor: '#f8f9fa',
   },
 });
